@@ -9,6 +9,7 @@ const has = id => id && ANDAZE[id];
 
 /* هر قدم یک خانه در تاریخچه است: دکمه‌ی برگشت گوشی، قدم قبلی را می‌آورد */
 const go = next => { try { history.pushState(next, '') } catch {} render(next, true) }; // بعضی قاب‌ها تاریخچه را می‌بندند؛ تست باید باز هم جلو برود
+try { history.scrollRestoration = 'manual' } catch {} // جای اسکرول را خودمان برمی‌گردانیم
 addEventListener('popstate', e => render(e.state || {ans: []}, false));
 const paint = w => { root.dataset.world = w; document.querySelector('meta[name=theme-color]').content = w === 'sobh' ? '#F2F6F7' : '#101F27' };
 function render(state, fresh) {
@@ -101,7 +102,12 @@ let relabel = () => {}; addEventListener('resize', () => requestAnimationFrame((
 if (!CSS.supports('height:100svh')) { const h = () => root.style.setProperty('--h', innerHeight + 'px'); h(); addEventListener('resize', h) } // مرورگرهای قدیمی: بلندی واقعی، نه با نوار آدرس
 /* قفل مثل اپلیکیشن: چپ و راست و بزرگ‌نمایی را touch-action در style.css بسته؛ سافاریِ آیفون از لبه‌ی گوشی صفحه را ورق می‌زند و دو انگشتی بزرگ می‌کند، این‌جا بسته می‌شود */
 if (/iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) { const stop = e => { if (e.cancelable) e.preventDefault() }, hard = {passive: false};
-  addEventListener('gesturestart', stop, hard); addEventListener('touchstart', e => { const x = e.touches[0].clientX; if (e.touches.length > 1 || (x < 20 || x > innerWidth - 20) && !e.target.closest('button,a,input,label')) stop(e) }, hard) }
+  addEventListener('gesturestart', stop, hard);
+  /* لبه بسته است، پس اسکرولِ انگشتی که از لبه شروع می‌کند را خودمان می‌بریم؛ وگرنه صفحه زیر شست گیر می‌کند */
+  let e0 = null, run = 0; const free = () => root.dataset.step === 'answer' || root.dataset.step === 'sign' || root.dataset.step === 'start' && !document.querySelector('.pin .mirror:not(.dar)');
+  addEventListener('touchstart', e => { run++; e0 = null; const t = e.touches[0]; if (e.touches.length > 1) return stop(e); if (t.clientX >= 20 && t.clientX <= innerWidth - 20 || e.target.closest('button,a,input,label')) return; stop(e); if (free()) e0 = {y: t.clientY, t: e.timeStamp, v: 0, s: scrollY + t.clientY} }, hard);
+  addEventListener('touchmove', e => { if (!e0) return; const y = e.touches[0].clientY, d = e0.y - y, dt = Math.max(1, e.timeStamp - e0.t); scrollTo(0, e0.s - y); e0 = {y, t: e.timeStamp, v: e0.v * .4 + d / dt * .6, s: e0.s} }, {passive: true});
+  addEventListener('touchend', e => { if (!e0) return; let v = e.timeStamp - e0.t < 60 ? e0.v : 0, last = performance.now(), at = scrollY; e0 = null; const my = ++run, f = t => { if (my !== run || Math.abs(v) < .03 || Math.abs(scrollY - at) > 2) return; /* ته صفحه، یا اسکرولِ دیگری که وسطش آمد */ const dt = Math.min(40, t - last); last = t; scrollTo(0, at += v * dt); v *= Math.exp(-dt / 325); requestAnimationFrame(f) }; requestAnimationFrame(f) }) }
 addEventListener('scroll', () => { if (root.dataset.step === 'start') return pose(); root.classList.toggle('deep', scrollY > 60); Ayne.sleep(root.dataset.step === 'answer' && scrollY > innerHeight * .96) }, {passive: true});
 
 /* عکسِ فرستادنی: صبح بالا، شب پایین، اندازه‌ی استوری */
