@@ -54,8 +54,15 @@ const GUIDE = [
   ['کدوم رو اول بزنم؟', 'شستن، تونر، سرم، کرم. صبح‌ها آخرش ضدآفتاب.'],
   ['این عکس و فیلم‌ها واقعی‌ان؟', 'عکس‌ها، صداها و حرف دکتر و کلینیک مال آدم‌های واقعیه؛ فقط کوتاه و قاب‌بندی شده. خانمِ جلوی آینه با کامپیوتر ساخته شده.'],
 ];
-/* گوینده: برای پاک کردن بخار و هر سه قدم یک جمله؛ همان که روی صفحه نوشته شده. یک پخش‌کننده برای همه، چون آیفون فقط همانی را که با ضربه باز شده آزاد می‌گذارد */
-const voice = new Audio(), say = (i, then) => { if (!Sound.on) return; voice.src = `sound/gooya-${i}.mp3`; voice.onended = () => then ? say(then) : Sound.duck(false); Sound.duck(true); voice.play().catch(() => Sound.duck(false)) }, unsay = () => { if (voice.paused) return; voice.pause(); Sound.duck(false) };
+/* گوینده: برای پاک کردن بخار و هر سه قدم یک جمله؛ همان که روی صفحه نوشته شده. یک پخش‌کننده برای همه، چون آیفون فقط همانی را که با ضربه باز شده آزاد می‌گذارد. جمله‌ها از اول می‌آیند تا با ضربه همان لحظه شروع شوند */
+const voice = new Audio(), LINE = [0, 1, 2, 3, 4, 5].map(i => `sound/gooya-${i}.mp3`); let line = 0, over = null;
+(async () => { for (const [i, u] of LINE.entries()) try { const r = await fetch(u); if (r.ok) LINE[i] = URL.createObjectURL(await r.blob()) } catch {} })();
+const fin = whole => { const f = over; over = null; f?.(whole) }, unsay = () => { line++; fin(false); if (voice.paused) return; voice.pause(); Sound.duck(false) };
+/* وقتی جمله واقعاً شروع شد true می‌دهد؛ اگر نرسید false، و دیگر دیرتر گفته نمی‌شود. end(true) یعنی تا آخر گفته شد، end(false) یعنی قطع شد */
+const say = (i, end) => new Promise(ok => {
+  if (!Sound.on) return ok(false); fin(false); const my = ++line, no = () => { clearTimeout(late); ok(false); if (my === line) { unsay(); Sound.duck(false) } }, late = setTimeout(no, 2500); over = end;
+  voice.onplaying = () => { if (my === line) { clearTimeout(late); ok(true) } }; voice.onended = () => { if (my === line) { Sound.duck(false); fin(true) } }; voice.src = LINE[i]; Sound.duck(true); voice.play().catch(no);
+});
 let pose = () => {}, hush = () => {}, storyY = 0, whole = false, gam = 0; // pose: آینه برای جای فعلی اسکرول؛ hush: صداها ساکت؛ whole: هر بیست تا عکس باز شده؛ gam: چند قدم انجام شده
 function start(fresh) {
   const me = token, svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, one = (n, i) => `<button type="button" data-n="${i}" aria-label="${n.t}" aria-pressed="false" style="--i:${Math.max(0, i - AVAL)}"><i data-src="img/nat/${n.k}-bad.webp"></i><i data-src="img/nat/${n.k}-ghabl.webp"></i></button>`;
@@ -100,19 +107,25 @@ function start(fresh) {
   const roll = () => { Ayne.still(dar && gam < 3 && zone === 'sar'); /* دو فیلم با هم گوشی را کند می‌کند: وقتی فیلمِ قدم می‌رود، آینه‌ی پشتش می‌ایستد */ vg.forEach((v, i) => { const on = dar && i === gam && zone === 'sar'; v.classList.toggle('on', on || baz && i === gam); if (on || i === gam && !dar && touched) { if (!v.src) { v.src = `film/${v.dataset.g}.mp4`; v.preload = 'auto' } } if (on && !calm) v.play().catch(() => {}); else v.pause() }) };
   const draw = () => { const g = GAM[gam], [k, h, p] = low.children; mir.classList.toggle('tamam', !g); if (g) { k.textContent = g.k; h.innerHTML = `${g.h[0]} <b>${g.h[1]}</b>`; p.textContent = g.p; lens.querySelector('span').textContent = g.b; lens.setAttribute('aria-label', g.b); if (vg[gam + 1]) new Image().src = `film/${GAM[gam + 1].f}.webp` } else { k.textContent = 'شب بشور، آبش بده، صبح ضدآفتاب'; h.innerHTML = 'همین سه قدم، <b>هر روز.</b>'; Ayne.coming('roshan') } roll() };
   const tap = async () => {
-    if (baz) return skip?.(); const g = GAM[gam]; if (!g || !dar || busy) return; baz = true; hush(); Sound.ting(gam); say(gam + 2); const T = Sound.on ? [5.7, 5.7, 6.3][gam] : 4.5; try { navigator.vibrate?.(8) } catch {} mir.classList.add('baz'); if (gam === 2) nap(900).then(() => baz && me === token && zone === 'sar' && sky(.06, 1, 900));
-    if (!calm) stop = Harekat.play(mo, g.f, null, {low: low.offsetTop, T}); await Promise.race([nap(T * 1000, 2600), new Promise(r => { skip = r })]); stop?.(); stop = skip = null; unsay(); if (me !== token || leave) return;
+    if (baz) return voice.paused && skip?.(); /* وسط جمله، ضربه‌ی دوم قطعش نمی‌کند */ const g = GAM[gam]; if (!g || !dar || busy) return; baz = true; let told; const cut = new Promise(r => { skip = () => r('cut') }), end = new Promise(r => { told = r });
+    const rest = voice.paused ? 0 : voice.duration - voice.currentTime; if (rest > 0 && rest < 1.2) await nap(rest * 1000 + 80); hush(); Sound.ting(gam); const go = say(gam + 2, told); try { navigator.vibrate?.(8) } catch {} mir.classList.add('baz'); if (gam === 2) nap(900).then(() => baz && me === token && zone === 'sar' && sky(.06, 1, 900));
+    const heard = await Promise.race([go, cut]);
+    if (heard !== 'cut' && me === token && !leave) { // موشن با ساعتِ خودِ صدا می‌رود و قدم با آخرِ جمله تمام می‌شود، نه با زمانِ ثابت
+      const T = heard ? voice.duration + .4 : 4.5; let t0 = performance.now(); const clock = () => { const t = (performance.now() - t0) / 1000, v = voice.currentTime; if (!heard || voice.paused || Math.abs(v - t) < .12) return t; t0 += (t - v) * 1000; return v };
+      if (!calm) stop = Harekat.play(mo, g.f, clock, {low: low.offsetTop, T}); await Promise.race([heard ? end.then(() => nap(400)) : nap(T * 1000, 2600), cut, nap(T * 1000 + 4000, T * 1000 + 4000)]);
+    }
+    stop?.(); stop = skip = null; unsay(); if (me !== token || leave) return;
     mir.classList.add('ja'); await nap(300, 0); gam++; baz = false; mir.classList.remove('baz'); draw(); air(700); if (gam > 2 && zone === 'sar') say(5); await nap(60); mir.classList.remove('ja');
   };
   lens.addEventListener('click', tap); const slide = y => scrollTo({top: y, behavior: calm ? 'auto' : 'smooth'});
-  const payin = () => { said = true; slide(mir.offsetHeight * .2) }; $('.yek .b').addEventListener('click', payin); $('.do .b').addEventListener('click', () => slide(solid.offsetTop - 40)); mir.addEventListener('click', e => { if (baz && !e.target.closest('button')) skip?.() });
+  const payin = () => { said = true; slide(mir.offsetHeight * .2) }; $('.yek .b').addEventListener('click', payin); $('.do .b').addEventListener('click', () => slide(solid.offsetTop - 40)); mir.addEventListener('click', e => { if (baz && voice.paused && !e.target.closest('button')) skip?.() });
 
   /* اسکرول، دستِ خود آدم است: هیچ‌جا قفل نمی‌شود؛ کمی پایین‌تر، همان‌جا قدم اول می‌آید */
   pose = () => {
-    if (leave || me !== token) return; storyY = scrollY; const H = mir.offsetHeight, s = solid.getBoundingClientRect(), view = innerHeight, hid = s.top <= 0 && s.bottom >= view, z = hid ? 'solid' : s.top <= 0 ? 'akhar' : 'sar', first = z !== zone; zone = z; Ayne.sleep(hid); dock.classList.toggle('on', s.top < view * .55); if (first && z !== 'sar') { roll(); skip?.(); unsay() }
+    if (leave || me !== token) return; storyY = scrollY; const H = mir.offsetHeight, s = solid.getBoundingClientRect(), view = innerHeight, hid = s.top <= 0 && s.bottom >= view, z = hid ? 'solid' : s.top <= 0 ? 'akhar' : 'sar', first = z !== zone; zone = z; Ayne.sleep(hid); dock.classList.toggle('on', s.top < view * .55); if (first && z !== 'sar') { roll(); if (baz) { skip?.(); unsay() } }
     if (hid) return paint('sobh');
     if (z === 'akhar') { const k = Math.min(1, Math.max(0, 1 - s.bottom / view)); fogN = .85 * (1 - ease(.25, .95, k)); dayN = 1; if (first) { Ayne.film('roshan'); paint('sobh') } Ayne.mist(fogN, 1); endLow.style.opacity = ease(.45, .85, k); return }
-    mir.style.opacity = 1 - ease(.05, .34, 1 - pin.getBoundingClientRect().bottom / H); const d = scrollY > H * (dar ? .07 : .12); if (d !== dar || first) { const was = dar; dar = d; mir.classList.toggle('dar', d); air(d !== was ? 700 : 0); roll(); if (!d && baz) skip?.(); if (d && !was) unsay(); if (d && wrote) { wrote = false; Ayne.heal(600) } else if (!d && !wrote && was) name(900) }
+    mir.style.opacity = 1 - ease(.05, .34, 1 - pin.getBoundingClientRect().bottom / H); const d = scrollY > H * (dar ? .07 : .12); if (d !== dar || first) { const was = dar; dar = d; mir.classList.toggle('dar', d); air(d !== was ? 700 : 0); roll(); if (!d && baz) skip?.(); if (d && wrote) { wrote = false; Ayne.heal(600) } else if (!d && !wrote && was) name(900) }
   };
   draw(); Ayne.blank(); Ayne.look('aram', 0); Ayne.set('shab', [], {ms: 0}).catch(() => {}).then(() => me === token && pose());
   /* نوشته‌هایی که خودشان عوض می‌شوند، از اول به اندازه‌ی بلندترینشان جا دارند؛ آیفون لنگرِ اسکرول ندارد و هر تغییرِ قد، صفحه را زیر دست می‌پراند */
@@ -126,7 +139,7 @@ function start(fresh) {
   let pull = null; mir.addEventListener('pointerdown', e => { pull = dar || e.button ? null : {x: e.clientX, y: e.clientY, t: e.timeStamp, way: 0, at: [e.clientX, e.clientY], low: e.clientY > $('.yek').getBoundingClientRect().top - 14} });
   mir.addEventListener('pointermove', e => { if (!pull) return; const up = pull.y - e.clientY; pull.way += Math.hypot(e.clientX - pull.at[0], e.clientY - pull.at[1]); pull.at = [e.clientX, e.clientY]; if (pull.low && up > 26 && up > Math.abs(e.clientX - pull.x)) { pull = null; payin() } });
   mir.addEventListener('pointerup', e => { if (!pull) return; const up = pull.y - e.clientY, side = Math.abs(e.clientX - pull.x); if (up > 60 && side < up * .6 && pull.way < Math.hypot(up, side) * 1.25 && (e.timeStamp - pull.t < 300 || Ayne.wiped > .3)) payin(); pull = null }); mir.addEventListener('pointercancel', () => { pull = null });
-  finger(mir, () => { if (touched) return; touched = true; mir.classList.add('pak'); roll() }); finger(end); mir.addEventListener('pointerup', e => { if (said || !touched || dar || e.target.closest('button')) return; said = true; say(0, 1) });
+  finger(mir, () => { if (touched) return; touched = true; mir.classList.add('pak'); roll() }); finger(end); mir.addEventListener('pointerup', e => { if (said || !touched || dar || e.target.closest('button')) return; said = true; say(0, whole => whole && !dar && say(1)) });
 
   /* ---- قبل و بعد: جای مشکل نشان داده می‌شود، خط از رویش رد می‌شود؛ تا دست نزده‌ای خودش می‌رود سراغ بعدی ---- */
   const ba = $('.ba'), knob = $('.knob'), [bad, ghabl] = [$('.bad'), $('.ghabl')], cap = $('.cap'), five = $('.five'); let p = 50, hold = false, play = 0, which = 0, his = false, seen = false, pace = 0, off = null, alpha = 1, turn = 0;
