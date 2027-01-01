@@ -117,3 +117,14 @@ dialog{width:min(92vw,380px);max-height:94vh;border:0;border-radius:30px;padding
 /* گوشیِ خوابیده: همان قاب گوشی، با اسکرول */
 @media(max-height:480px) and (orientation:landscape){:root:not([data-step=start]){--h:600px;--l:600px}#stage,.bar{position:absolute;left:0}[data-step=start] #stage,[data-step=start] .bar{position:fixed;left:calc(50vw - var(--w)/2)}.mirror{min-height:0}.glass,.ask{touch-action:pan-y}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+
+/* همه‌ی محصولات (hame.js) */
+#hame h3,.more h3{margin:30px 0 2px;font-size:21px}.hr{font-size:15px;line-height:1.8;color:var(--soft)}
+.hg{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:right}
+.hg>.hk{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--glass)}
+.hk img{width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px}
+.hk b{font-size:14px;line-height:1.6;font-weight:600}.hk small{font-size:12px;color:var(--soft)}
+.hk ul{list-style:disc;padding:0 16px 0 0;margin:0;font-size:13px;line-height:1.7;color:var(--soft)}
+.hk details{font-size:13px;line-height:1.8}.hk summary{min-height:36px;color:var(--acc);cursor:pointer}.hk .hm{color:var(--ink);font-weight:600;margin-top:6px}
+.hwant{margin-top:auto;min-height:44px;border-radius:22px;background:var(--pill);color:var(--on);font-weight:700}
+.hk:has(form),.hk:has(.got){grid-column:1/-1}.hk .lead{margin-top:8px;padding:16px 12px}.hk .ask:empty{display:none}

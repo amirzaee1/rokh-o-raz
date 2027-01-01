@@ -90,6 +90,7 @@ function start(fresh) {
       <div class="gov up"><button type="button" aria-label="گواهینامه رو بزرگ ببین"><img data-src="img/govahi.webp" alt="گواهینامه‌ی اهتمام به کیفیت، جایزه‌ی ملی کیفیت ایران" draggable="false"></button><h3>گواهینامه‌ی <b>اهتمام به کیفیت</b></h3><p>هجدهمین جایزه‌ی ملی کیفیت ایران، آبان ۱۴۰۳؛ به اسم شرکت خورشید فناوران نفیس، سازنده‌ی همین محصول‌ها.</p></div>
       <div class="gov loh up"><img data-src="img/loh.webp" alt="لوح تقدیر واحد نمونه‌ی تولیدی و تندیس جشنواره‌ی امتنان استان البرز" draggable="false"><h3>واحد نمونه‌ی <b>تولیدی البرز</b></h3><p>لوح و تندیس اداره‌ی کار البرز برای همین کارخونه، سال ۱۴۰۳. سال ۱۳۹۸ هم تندیس تولیدکننده‌ی برتر استان رو گرفت.</p></div>
       <div class="plomb kar up"><video data-f="karkhane" muted loop playsinline preload="none" poster="film/karkhane.webp" aria-label="فیلم کارخونه‌ی خورشید فناوران نفیس"></video><h3>این هم <b>خود کارخونه.</b></h3><p>خورشید فناوران نفیس، اشتهارد البرز؛ از آزمایشگاه تا بسته‌بندی.</p></div></section>
+    ${typeof hameHtml === 'function' ? hameHtml() : ''}
     <section class="sec help"><h2 class="big up">سؤال‌هایی که <b>همه می‌پرسن</b></h2>${GUIDE.map(g => `<details name="help"><summary>${g[0]}${svg(DOWN)}</summary><p>${g[1]}</p></details>`).join('')}</section>
   </div>
   <section class="scene mirror last"><div class="low"><h2 class="big">حالا نوبتِ <b>پوست توئه.</b></h2><p>چند سؤال کوتاه؛ آخرش برنامه‌ی صبح و شبت، به اسم خودت.</p></div></section></div>
